@@ -13,7 +13,6 @@ backend/app/routes/__pycache__/
 *.db-wal
 
 # Environment (contains API tokens -- never commit)
-.env
 backend/.env
 
 # Uploads (may contain student submissions -- never commit)

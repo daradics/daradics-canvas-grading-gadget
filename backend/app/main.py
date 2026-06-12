@@ -10,7 +10,7 @@ from app.routes import health, canvas, courses, students, assignments, grading, 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="GW Grading Interface", version="0.1.0")
+app = FastAPI(title="Canvas Grading Gadget", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
