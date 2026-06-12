@@ -7,8 +7,8 @@ load_dotenv()
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import engine, Base, migrate_schema, clear_ephemeral_data
-from app.routes import health, canvas, courses, students, assignments, grading, messaging, documents, terms, reporting, analytics, speedgrader
+from app.database import engine, Base, migrate_schema, clear_ephemeral_data, log_data_inventory
+from app.routes import health, canvas, courses, students, assignments, grading, messaging, documents, terms, reporting, analytics, speedgrader, data
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -55,6 +55,9 @@ migrate_schema(engine)
 clear_ephemeral_data(engine)
 logger.info("Startup complete — no student PII persisted from prior sessions")
 
+# Log persistent data inventory — baseline record for breach notification awareness
+log_data_inventory(engine)
+
 # Include routers
 app.include_router(health.router, prefix="/api", tags=["health"])
 app.include_router(canvas.router, prefix="/api/canvas", tags=["canvas"])
@@ -68,3 +71,4 @@ app.include_router(terms.router, prefix="/api", tags=["terms"])
 app.include_router(reporting.router, prefix="/api", tags=["reporting"])
 app.include_router(analytics.router, prefix="/api", tags=["analytics"])
 app.include_router(speedgrader.router, prefix="/api", tags=["speedgrader"])
+app.include_router(data.router, prefix="/api", tags=["data"])

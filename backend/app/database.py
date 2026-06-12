@@ -20,6 +20,8 @@ def _set_wal_mode(dbapi_conn, _):
     cursor = dbapi_conn.cursor()
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.close()
+
+
 Base = declarative_base()
 
 
@@ -99,3 +101,32 @@ def clear_ephemeral_data(engine):
                 logger.warning("Could not execute %s: %s", sql, e)
         conn.commit()
     logger.info("Ephemeral student data cleared (cold start)")
+
+
+def log_data_inventory(engine):
+    """Log a startup summary of persistent Restricted data on this device.
+
+    Produces a baseline record in server output that can be used for breach
+    notification characterization if the device is later lost or stolen.
+    See GET /api/data/inventory for the full structured version.
+    """
+    try:
+        with engine.connect() as conn:
+            sg = conn.execute(text(
+                "SELECT COUNT(*) FROM speedgrader_grades"
+            )).scalar() or 0
+            sg_c = conn.execute(text(
+                "SELECT COUNT(*) FROM speedgrader_grades "
+                "WHERE comment IS NOT NULL AND comment != ''"
+            )).scalar() or 0
+            gsl = conn.execute(text("SELECT COUNT(*) FROM grade_sync_log")).scalar() or 0
+            ss = conn.execute(text("SELECT COUNT(*) FROM student_settings")).scalar() or 0
+        logger.info(
+            "Persistent data on this device — "
+            "speedgrader_grades: %d (%d with comments) | "
+            "grade_sync_log: %d | student_settings: %d | "
+            "Full detail: GET /api/data/inventory",
+            sg, sg_c, gsl, ss,
+        )
+    except Exception as e:
+        logger.warning("Could not log data inventory at startup: %s", e)

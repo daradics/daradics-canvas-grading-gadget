@@ -84,14 +84,48 @@ already-running instance.
 
 ---
 
+## Data Inventory and Breach Notification
+
+If your device is lost or stolen, you need to be able to identify which students'
+records were on it. Use the inventory endpoint before reporting:
+
+```
+GET http://localhost:8000/api/data/inventory
+```
+
+This returns a structured list of every course and term represented in the persistent
+tables, the count of grade records and comments, and the oldest record date. Share this
+output with your institution's IT Security or Privacy Officer when reporting.
+
+At UO: security@uoregon.edu — Restricted data incidents require notification within 24 hours.
+
+## Retention Management
+
+To purge grade records for courses older than 13 months (current + one prior term):
+
+```
+DELETE http://localhost:8000/api/data/grades/prior-terms
+```
+
+To clear only comment text on old records (retains grade history):
+
+```
+DELETE http://localhost:8000/api/data/grades/comments
+```
+
+Run the first command at the start of each academic year. Run the second if a student
+requests inspection of prior-term feedback and you want to confirm what exists.
+
 ## End-of-Term Checklist
 
 Before the next term begins (or before decommissioning the app):
 
-- [ ] Stop the server — this triggers a cold start that clears all ephemeral tables
+- [ ] Run `GET /api/data/inventory` — note what persistent records exist
+- [ ] Run `DELETE /api/data/grades/prior-terms` — purge records older than 13 months
+- [ ] Stop the server — triggers a cold start that clears all ephemeral tables
 - [ ] Delete any grade export CSV files from your downloads folder
-- [ ] Delete any log files if you were capturing server output
-- [ ] Verify your Canvas API token is still valid; rotate if needed
+- [ ] Delete any log files if you were capturing server output to a file
+- [ ] Verify your Canvas API token is still valid; rotate it
 - [ ] Consider deleting `grading.db` entirely if you no longer need local grade history
       (`student_settings` and `grade_sync_log` will be rebuilt on next sync)
 
