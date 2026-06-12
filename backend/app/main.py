@@ -1,3 +1,6 @@
+import os
+import sys
+import atexit
 import logging
 from dotenv import load_dotenv
 load_dotenv()
@@ -9,6 +12,27 @@ from app.routes import health, canvas, courses, students, assignments, grading, 
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Single-user process lock — prevents accidental concurrent access to the same database.
+# This is a macOS/Linux safety net; it is skipped silently on Windows.
+try:
+    import fcntl as _fcntl
+    _lock_path = os.path.join(os.path.dirname(__file__), '..', '.server.lock')
+    _lock_fh = open(_lock_path, 'w')
+    try:
+        _fcntl.flock(_lock_fh.fileno(), _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+        _lock_fh.write(str(os.getpid()))
+        _lock_fh.flush()
+        atexit.register(_lock_fh.close)
+    except IOError:
+        print(
+            "\nERROR: Another Canvas Grading Gadget instance is already running.\n"
+            "Close it first, or delete backend/.server.lock if it is stale.\n",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+except ImportError:
+    pass  # fcntl unavailable on Windows — single-user lock skipped
 
 app = FastAPI(title="Canvas Grading Gadget", version="1.0.0")
 

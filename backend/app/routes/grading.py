@@ -291,10 +291,10 @@ async def sync_grades_to_canvas(course_id: int, db: Session = Depends(get_db)):
                 if status == "synced":
                     e.synced_at = datetime.utcnow()
 
-                logger.info("Grade sync %s for %s: %s", status, e.student.name, effective_grade)
+                logger.info("Grade sync %s for canvas_user_id %s: %s", status, e.student.canvas_user_id, effective_grade)
 
             except Exception as ex:
-                logger.error("Grade sync failed for %s: %s", e.student.name, str(ex))
+                logger.error("Grade sync failed for canvas_user_id %s: %s", e.student.canvas_user_id, str(ex))
                 results.append({
                     "student_id": e.student_id,
                     "canvas_user_id": e.student.canvas_user_id if e.student else None,

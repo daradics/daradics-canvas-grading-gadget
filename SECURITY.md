@@ -31,6 +31,23 @@ GitHub's private vulnerability reporting:
 
 For lower-severity concerns, a regular issue is fine.
 
+## Log Handling
+
+Application logs are written to stderr by default (not to a file). Logs contain Canvas user IDs but **not** student names. If you redirect server output to a log file, treat that file as a FERPA education record and delete it at the end of each term.
+
+## Canvas API Token Scopes
+
+Generate your token at Canvas > Account > Settings > Approved Integrations. The app requires:
+
+| Scope | Used for |
+|-------|----------|
+| Read courses and enrollments | Dashboard, roster, completion matrix |
+| Read and submit assignments | SpeedGrader submission display |
+| Read and write grades | Grade sync to Canvas |
+| Read and create conversations | Messaging |
+
+Use the minimum-scope token your institution allows. Rotate it at least once per term, or immediately if you suspect it has been exposed.
+
 ## Recommended Hardening
 
 If you adapt this app for any shared or networked context:
@@ -38,4 +55,4 @@ If you adapt this app for any shared or networked context:
 - Add authentication before exposing the API to any network
 - Set `allow_origins` in `main.py` to your specific frontend origin rather than localhost
 - Consider encrypting the SQLite database at rest if your machine is shared
-- Rotate your Canvas API token regularly and use the minimum required permissions
+- Rotate your Canvas API token at least once per term and use minimum required permissions

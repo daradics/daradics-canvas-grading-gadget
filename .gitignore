@@ -38,3 +38,4 @@ Thumbs.db
 
 # Build artifacts
 backend/.last_startup
+backend/.server.lock

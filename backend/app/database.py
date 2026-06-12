@@ -1,7 +1,7 @@
 import os
 import time
 import logging
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 logger = logging.getLogger(__name__)
@@ -12,6 +12,14 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./grading.db")
 
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+@event.listens_for(engine, "connect")
+def _set_wal_mode(dbapi_conn, _):
+    """Enable WAL mode for better crash recovery and concurrent reads."""
+    cursor = dbapi_conn.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.close()
 Base = declarative_base()
 
 
@@ -46,10 +54,12 @@ def migrate_schema(engine):
 def clear_ephemeral_data(engine):
     """Delete student PII from ephemeral tables on cold start only.
 
-    Skips clearing if the server restarted within 30 seconds (hot-reload).
+    Skips clearing if the server restarted within 10 minutes (hot-reload).
     Assignments and assignment_groups are course structure (not PII) and are never cleared.
-    Persistent tables (courses, terms, message_templates, messages_sent,
-    grade_sync_log, grade_reports, student_settings) are kept.
+    Persistent tables (courses, terms, message_templates, grade_sync_log,
+    grade_reports, student_settings) are kept.
+    Messages_sent is cleared: message metadata (canvas_user_id, timestamps) is an
+    education record; Canvas conversations are the system of record.
     """
     # Skip clearing on hot-reload (rapid restarts)
     try:
@@ -75,9 +85,9 @@ def clear_ephemeral_data(engine):
         # assignments and assignment_groups are course structure, not PII — keep them
         "DELETE FROM enrollments",
         "DELETE FROM students",
-        # Purge message bodies — Canvas conversation is system of record
-        # Use empty string for NOT NULL columns in legacy schema
-        "UPDATE messages_sent SET body = '', subject = ''",
+        # Message metadata (canvas_user_id, timestamps) is an education record.
+        # Canvas conversations are the system of record; no local copy needed.
+        "DELETE FROM messages_sent",
     ]
     with engine.connect() as conn:
         for sql in ephemeral_deletes:

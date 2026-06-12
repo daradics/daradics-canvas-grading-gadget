@@ -45,7 +45,7 @@ DEFAULT_TEMPLATES = [
     {
         "name": "Final Notice",
         "subject": "Final Reminder — Incomplete Assignments",
-        "body_template": "Hello [STUDENT_NAME],\n\nI'm writing with a final update on your progress in [COURSE_CODE].\n\nAs of today, you still have outstanding work and are not currently passing. Here's what's missing:\n\n[MISSING_ASSIGNMENTS]\n\nYou've completed [MODULES_COMPLETED] of [MODULES_NEEDED] required modules. You have until June 5 to get this work in — there's no penalty for late submissions, so please take advantage of this window.\n\nIf something is preventing you from finishing by the 5th, reach out and we can talk about options. I want to help you finish successfully.\n\nBest,\n[INSTRUCTOR_NAME]",
+        "body_template": "Hello [STUDENT_NAME],\n\nI'm writing with a final update on your progress in [COURSE_CODE].\n\nAs of today, you still have outstanding work and are not currently passing. Here's what's missing:\n\n[MISSING_ASSIGNMENTS]\n\nYou've completed [MODULES_COMPLETED] of [MODULES_NEEDED] required modules. You have until [DEADLINE_DATE] to get this work in — there's no penalty for late submissions, so please take advantage of this window.\n\nIf something is preventing you from finishing by the deadline, reach out and we can talk about options. I want to help you finish successfully.\n\nBest,\n[INSTRUCTOR_NAME]",
         "course_type": "188",
     },
     {
@@ -365,10 +365,10 @@ async def send_bulk_messages(req: SendRequest, db: Session = Depends(get_db)):
                     "status": status,
                 })
 
-                logger.info("Message %s to %s (%d)", status, student.name, student.canvas_user_id)
+                logger.info("Message %s to canvas_user_id %d", status, student.canvas_user_id)
 
             except Exception as e:
-                logger.error("Failed to send to %s: %s", student.name, str(e))
+                logger.error("Failed to send to canvas_user_id %s: %s", student.canvas_user_id, str(e))
                 results.append({
                     "student_id": student_id,
                     "name": student.name if student else "Unknown",

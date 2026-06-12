@@ -176,7 +176,7 @@ class GradeSyncLog(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     course_id = Column(Integer, ForeignKey("courses.id"), nullable=False)
-    changes_json = Column(Text, nullable=True)  # JSON: list of {student_name, old_grade, new_grade}
+    changes_json = Column(Text, nullable=True)  # JSON: list of {canvas_user_id, old_grade, new_grade}
     total_synced = Column(Integer, default=0)
     total_changed = Column(Integer, default=0)
     synced_at = Column(DateTime, server_default=func.now())

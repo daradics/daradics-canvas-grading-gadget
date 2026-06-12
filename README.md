@@ -1,6 +1,6 @@
 # Canvas Grading Gadget
 
-A local, instructor-facing web app for managing Canvas LMS courses. Connects to the Canvas API to pull real course data and provides a unified surface for monitoring student progress, evaluating assignments, generating AI-assisted feedback, and messaging students.
+A local, instructor-facing web app for managing Canvas LMS courses. Connects to the Canvas API to pull real course data and provides a unified surface for monitoring student progress, evaluating assignments, and messaging students.
 
 Built for Pass/No Pass courses with two structural types:
 - **Type 188** — module-based completion (e.g. weekly reading + writing + discussion)
@@ -59,6 +59,8 @@ CANVAS_BASE_URL=https://your-institution.instructure.com/api/v1
 
 Your Canvas API token can be generated at: Canvas > Account > Settings > Approved Integrations > New Access Token.
 
+The app requires read access to courses, enrollments, assignments, and submissions; write access to grades and conversations. Use the minimum scope your institution allows, and rotate the token at least once per term.
+
 ## Project Structure
 
 ```
@@ -98,6 +100,19 @@ The app detects course type by looking for "188" or "488" in the course name or 
 | Roster | Analytics |
 |--------|-----------|
 | ![Roster](doc-screenshots/v6-roster-light.png) | ![Heatmap](doc-screenshots/v6-heatmap-light.png) |
+
+## FERPA & Data Privacy
+
+This app handles student educational records fetched from Canvas. Student data (names, grades, submissions) is stored **temporarily** in a local SQLite database and cleared on every server restart. No student data is sent to external services.
+
+**You are responsible for ensuring your use of this app complies with FERPA and all applicable data privacy laws.** Key practices:
+
+- Run this app only on your own machine, not a shared or publicly accessible server
+- Never commit your `backend/.env` file (it contains your Canvas API token)
+- Never commit the `grading.db` database file (it may contain student records)
+- Canvas is the system of record — this app reads and writes to Canvas, not around it
+
+See [SECURITY.md](SECURITY.md) for full data handling details.
 
 ## License
 
