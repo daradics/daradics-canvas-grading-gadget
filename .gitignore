@@ -1,0 +1,41 @@
+# Python
+backend/venv/
+backend/__pycache__/
+backend/app/__pycache__/
+backend/app/routes/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Database (contains student data -- never commit)
+*.db
+*.db-shm
+*.db-wal
+
+# Environment (contains API tokens -- never commit)
+.env
+backend/.env
+
+# Uploads (may contain student submissions -- never commit)
+backend/uploads/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Testing artifacts
+.playwright-cli/
+.playwright/
+**/.playwright-cli/
+**/.playwright/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+backend/.last_startup

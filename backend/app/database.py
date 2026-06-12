@@ -1,0 +1,95 @@
+import os
+import time
+import logging
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker, declarative_base
+
+logger = logging.getLogger(__name__)
+
+_STARTUP_MARKER = os.path.join(os.path.dirname(__file__), '..', '.last_startup')
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./grading.db")
+
+engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base = declarative_base()
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def migrate_schema(engine):
+    """Add new columns to existing tables (idempotent)."""
+    migrations = [
+        "ALTER TABLE messages_sent ADD COLUMN canvas_user_id INTEGER",
+        "ALTER TABLE ai_evaluations ADD COLUMN canvas_submission_id INTEGER",
+        # Scrub any previously stored student names from message history
+        "UPDATE messages_sent SET student_name = NULL WHERE student_name IS NOT NULL",
+        "ALTER TABLE submissions ADD COLUMN attachments_json TEXT",
+        "ALTER TABLE assignments ADD COLUMN discussion_topic_id INTEGER",
+    ]
+    with engine.connect() as conn:
+        for sql in migrations:
+            try:
+                conn.execute(text(sql))
+                conn.commit()
+                logger.info("Migration applied: %s", sql)
+            except Exception:
+                # Column already exists
+                conn.rollback()
+
+
+def clear_ephemeral_data(engine):
+    """Delete student PII from ephemeral tables on cold start only.
+
+    Skips clearing if the server restarted within 30 seconds (hot-reload).
+    Assignments and assignment_groups are course structure (not PII) and are never cleared.
+    Persistent tables (courses, terms, message_templates, messages_sent,
+    ai_evaluations, grade_sync_log, grade_reports, student_settings) are kept.
+    """
+    # Skip clearing on hot-reload (rapid restarts)
+    try:
+        if os.path.exists(_STARTUP_MARKER):
+            last = os.path.getmtime(_STARTUP_MARKER)
+            if time.time() - last < 600:
+                logger.info("Recent session detected (< 10 min) — skipping ephemeral data clear")
+                # Touch marker for next reload
+                os.utime(_STARTUP_MARKER, None)
+                return
+    except Exception:
+        pass
+
+    # Write marker for future hot-reload detection
+    try:
+        with open(_STARTUP_MARKER, 'w') as f:
+            f.write(str(time.time()))
+    except Exception:
+        pass
+
+    ephemeral_deletes = [
+        "DELETE FROM pii_audit_log",
+        "DELETE FROM submissions",
+        # assignments and assignment_groups are course structure, not PII — keep them
+        "DELETE FROM enrollments",
+        "DELETE FROM students",
+        # Scrub any remaining anonymized text from ai_evaluations
+        "UPDATE ai_evaluations SET anonymized_text = NULL",
+        # Purge message bodies — Canvas conversation is system of record
+        # Use empty string for NOT NULL columns in legacy schema
+        "UPDATE messages_sent SET body = '', subject = ''",
+    ]
+    with engine.connect() as conn:
+        for sql in ephemeral_deletes:
+            try:
+                result = conn.execute(text(sql))
+                if result.rowcount > 0:
+                    logger.info("Cleared %d rows: %s", result.rowcount, sql)
+            except Exception as e:
+                logger.warning("Could not execute %s: %s", sql, e)
+        conn.commit()
+    logger.info("Ephemeral student data cleared (cold start)")
