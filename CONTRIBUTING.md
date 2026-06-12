@@ -40,7 +40,7 @@ Contributions are welcome. This is a small, focused tool — please keep that sp
 
 This app handles real student data when connected to Canvas. Any contribution must:
 - Never log student names, IDs, or submission content to the console in production
-- Anonymize before sending to any external API (follow the pattern in `ai_grading.py`)
+- Not send student data to any external API or third-party service
 - Not add any new persistence of student PII beyond what already exists
 
 ## Running the App

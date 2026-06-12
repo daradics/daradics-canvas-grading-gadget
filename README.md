@@ -13,7 +13,6 @@ The course type system is configurable — adapt the grading logic in `backend/a
 - **Dashboard** — at-a-glance progress across all courses and students
 - **Roster view** — per-student completion status with pace indicators
 - **SpeedGrader** — assignment-by-assignment grading with Canvas sync
-- **AI Review** — Claude-assisted feedback on student submissions (PII anonymized before sending)
 - **Messaging** — templated Canvas messages with personalized merge fields
 - **Analytics** — completion heatmaps, word trees, grade distribution matrix
 - **Reporting** — grade export aligned with Canvas bulk upload format
@@ -22,14 +21,13 @@ The course type system is configurable — adapt the grading logic in `backend/a
 
 - **Frontend:** React 18 + Vite + Tailwind CSS
 - **Backend:** Python FastAPI + SQLAlchemy + SQLite
-- **External APIs:** Canvas LMS REST API, OpenAI-compatible API (for AI Review)
+- **External APIs:** Canvas LMS REST API
 
 ## Prerequisites
 
 - Python 3.11+
 - Node.js 18+
 - Canvas LMS API token (from your Canvas profile settings)
-- OpenAI API key (optional — only needed for AI Review features)
 
 ## Quick Start
 
@@ -57,7 +55,6 @@ Edit `backend/.env`:
 ```env
 CANVAS_API_TOKEN=your_canvas_api_token_here
 CANVAS_BASE_URL=https://your-institution.instructure.com/api/v1
-OPENAI_API_KEY=your_openai_api_key_here   # optional
 ```
 
 Your Canvas API token can be generated at: Canvas > Account > Settings > Approved Integrations > New Access Token.

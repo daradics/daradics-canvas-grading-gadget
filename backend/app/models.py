@@ -136,7 +136,6 @@ class Submission(Base):
 
     assignment = relationship("Assignment", back_populates="submissions")
     student = relationship("Student")
-    ai_evaluations = relationship("AIEvaluation", back_populates="submission")
 
 
 class MessageTemplate(Base):
@@ -170,39 +169,6 @@ class MessageSent(Base):
     student = relationship("Student", foreign_keys=[student_id])
     course = relationship("Course")
     template = relationship("MessageTemplate")
-
-
-class AIEvaluation(Base):
-    __tablename__ = "ai_evaluations"
-
-    id = Column(Integer, primary_key=True, index=True)
-    submission_id = Column(Integer, ForeignKey("submissions.id"), nullable=False)
-    anonymized_text = Column(Text, nullable=True)
-    ai_response = Column(Text, nullable=True)
-    ai_score = Column(Float, nullable=True)
-    ai_comment_draft = Column(Text, nullable=True)
-    ai_feedback = Column(Text, nullable=True)
-    rubric_criteria = Column(Text, nullable=True)
-    model_used = Column(String, nullable=True)
-    tokens_used = Column(Integer, nullable=True)
-    human_approved = Column(Boolean, default=False)
-    human_edited_comment = Column(Text, nullable=True)
-    final_comment = Column(Text, nullable=True)
-    created_at = Column(DateTime, server_default=func.now())
-    approved_at = Column(DateTime, nullable=True)
-
-    submission = relationship("Submission", back_populates="ai_evaluations")
-
-
-class PIIAuditLog(Base):
-    __tablename__ = "pii_audit_log"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    submission_id = Column(Integer, ForeignKey("submissions.id"), nullable=False)
-    original_hash = Column(String, nullable=False)  # SHA-256 of original text
-    replacements_json = Column(Text, nullable=True)  # JSON list of replacements made
-    anonymized_hash = Column(String, nullable=False)  # SHA-256 of anonymized text
-    created_at = Column(DateTime, server_default=func.now())
 
 
 class GradeSyncLog(Base):
@@ -246,23 +212,6 @@ class SpeedGraderGrade(Base):
     synced_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
-
-
-class MIVActivityLog(Base):
-    """Log of all MIV AI assist calls — tracks prompts, responses, and context for template discovery."""
-    __tablename__ = "miv_activity_log"
-
-    id = Column(Integer, primary_key=True, index=True)
-    canvas_course_id = Column(Integer, nullable=False)
-    canvas_assignment_id = Column(Integer, nullable=False)
-    assignment_name = Column(String, nullable=True)
-    canvas_user_id = Column(Integer, nullable=True)
-    prompt = Column(Text, nullable=False)
-    selected_text = Column(Text, nullable=True)
-    include_assignment = Column(Boolean, default=False)
-    response = Column(Text, nullable=True)
-    tokens_estimated = Column(Integer, nullable=True)
-    created_at = Column(DateTime, server_default=func.now())
 
 
 class GradeReport(Base):

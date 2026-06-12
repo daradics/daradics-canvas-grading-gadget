@@ -12,8 +12,6 @@ on their own machine.
 - **Student submission content** — fetched from Canvas at runtime, stored temporarily in
   SQLite, and cleared on every server restart (`clear_ephemeral_data()` in `main.py`)
 - **Uploaded files** — stored in `backend/uploads/`, excluded from git via `.gitignore`
-- **AI submissions** — student text is anonymized before being sent to any external AI API
-  (see `anonymize_text()` in `backend/app/routes/ai_grading.py`)
 
 ## What Is Never Committed
 

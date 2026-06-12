@@ -6,7 +6,7 @@ from typing import Optional
 from datetime import date
 
 from app.database import get_db
-from app.models import AIEvaluation, Assignment, AssignmentGroup, Course, Enrollment, Student, Submission, Term
+from app.models import Assignment, AssignmentGroup, Course, Enrollment, Student, Submission, Term
 
 router = APIRouter()
 
@@ -363,48 +363,8 @@ def list_assignment_submissions(assignment_id: int, db: Session = Depends(get_db
         .all()
     )
 
-    # Subquery: latest ai_evaluation per submission (highest id)
-    latest_eval_subq = (
-        db.query(
-            AIEvaluation.submission_id,
-            sa_func.max(AIEvaluation.id).label("max_eval_id"),
-        )
-        .group_by(AIEvaluation.submission_id)
-        .subquery()
-    )
-
-    submission_ids = [s.id for s in submissions]
-    eval_lookup = {}
-    if submission_ids:
-        latest_evals = (
-            db.query(AIEvaluation)
-            .join(
-                latest_eval_subq,
-                (AIEvaluation.id == latest_eval_subq.c.max_eval_id),
-            )
-            .filter(AIEvaluation.submission_id.in_(submission_ids))
-            .all()
-        )
-        for ev in latest_evals:
-            eval_lookup[ev.submission_id] = ev
-
     result_submissions = []
     for s in submissions:
-        ev = eval_lookup.get(s.id)
-        if ev is None:
-            evaluation_status = "none"
-            evaluation_id = None
-            ai_score = None
-            human_approved = False
-        else:
-            evaluation_id = ev.id
-            ai_score = ev.ai_score
-            human_approved = ev.human_approved or False
-            if human_approved:
-                evaluation_status = "approved"
-            else:
-                evaluation_status = "evaluated"
-
         result_submissions.append({
             "id": s.id,
             "student_id": s.student_id,
@@ -416,10 +376,6 @@ def list_assignment_submissions(assignment_id: int, db: Session = Depends(get_db
             "late": s.late,
             "missing": s.missing,
             "excused": s.excused,
-            "evaluation_status": evaluation_status,
-            "evaluation_id": evaluation_id,
-            "ai_score": ai_score,
-            "human_approved": human_approved,
         })
 
     return {

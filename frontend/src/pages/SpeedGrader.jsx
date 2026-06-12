@@ -77,11 +77,6 @@ export default function SpeedGrader({ embedded = false }) {
   const [applyLoading, setApplyLoading] = useState(false)
   const [applyResult, setApplyResult] = useState(null)
   const [canvasPushStatus, setCanvasPushStatus] = useState(null) // null | 'synced' | 'failed' | 'skipped'
-  const [assistSelection, setAssistSelection] = useState('')
-  const [assistPrompt, setAssistPrompt] = useState('')
-  const [assistLoading, setAssistLoading] = useState(false)
-  const [assistUseSelection, setAssistUseSelection] = useState(false)
-  const [assistUseAssignment, setAssistUseAssignment] = useState(false)
   const [activeFileIdx, setActiveFileIdx] = useState(0)
   const [docxHtml, setDocxHtml] = useState(null)
   const [docxLoading, setDocxLoading] = useState(false)
@@ -440,50 +435,6 @@ export default function SpeedGrader({ embedded = false }) {
     setApplyLoading(false)
   }
 
-  // MIV Assist: capture selected text from submission
-  const handleSubmissionMouseUp = () => {
-    const sel = window.getSelection()
-    const text = sel?.toString().trim()
-    if (text && text.length > 10) {
-      setAssistSelection(text)
-      setAssistUseSelection(true)
-    }
-  }
-
-  // MIV Assist: send prompt + optional context to Claude CLI backend
-  const handleAssistSubmit = async () => {
-    if (!assistPrompt.trim()) return
-    setAssistLoading(true)
-    try {
-      const res = await fetch('/api/speedgrader/assist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          selected_text: assistUseSelection ? assistSelection : null,
-          include_assignment: assistUseAssignment,
-          assignment_description: assistUseAssignment ? assignmentDesc : null,
-          assignment_name: currentAssignment?.name,
-          prompt: assistPrompt,
-          canvas_course_id: course?.canvas_course_id,
-          canvas_assignment_id: currentAssignment?.canvas_assignment_id,
-          canvas_user_id: currentStudent?.canvas_user_id,
-        }),
-      })
-      if (!res.ok) {
-        const err = await res.json()
-        alert(err.detail || 'MIV assist failed')
-      } else {
-        const data = await res.json()
-        setComment(prev => prev ? prev + '\n\n' + data.draft : data.draft)
-        setDirty(true)
-        setAssistPrompt('')
-      }
-    } catch (e) {
-      alert('MIV assist failed: ' + e.message)
-    }
-    setAssistLoading(false)
-  }
-
   if (loading) {
     return (
       <div style={{ background: C.bg, color: C.textDim, height: embedded ? '100%' : '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 8 }}>
@@ -786,8 +737,7 @@ export default function SpeedGrader({ embedded = false }) {
                   </div>
                 ) : docxHtml ? (
                   <div
-                    onMouseUp={handleSubmissionMouseUp}
-                    dangerouslySetInnerHTML={{ __html: docxHtml }}
+                                        dangerouslySetInnerHTML={{ __html: docxHtml }}
                     style={{
                       flex: 1, padding: '20px 24px', fontSize: 13, lineHeight: 1.5,
                       overflowY: 'auto', background: 'white', color: '#1a1a1a',
@@ -815,8 +765,7 @@ export default function SpeedGrader({ embedded = false }) {
               </div>
             ) : (
               <div
-                onMouseUp={handleSubmissionMouseUp}
-                style={{
+                                style={{
                   background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8,
                   padding: '20px 24px', fontSize: 14, lineHeight: 1.7, color: C.text,
                   flex: 1, minHeight: 300, overflowY: 'auto',
@@ -944,87 +893,6 @@ export default function SpeedGrader({ embedded = false }) {
               onFocus={e => e.target.style.borderColor = C.accent}
               onBlur={e => e.target.style.borderColor = C.borderHover}
             />
-          </div>
-
-          {/* MIV Assist — takes available space */}
-          <div style={{
-            flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0,
-            background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8,
-            padding: 12,
-          }}>
-            <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, color: C.accent, fontWeight: 600, marginBottom: 10 }}>
-              MIV Assist
-            </div>
-
-            {/* Checkbox: Use selected text */}
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: C.textMuted, cursor: 'pointer', marginBottom: 6 }}>
-              <input
-                type="checkbox"
-                checked={assistUseSelection}
-                onChange={e => setAssistUseSelection(e.target.checked)}
-                style={{ marginTop: 2, accentColor: C.accent }}
-              />
-              <span>
-                Use selected text
-                {assistSelection ? (
-                  <span style={{ color: C.textDim, marginLeft: 4 }}>
-                    ({assistSelection.length} chars)
-                  </span>
-                ) : (
-                  <span style={{ color: C.textDim, marginLeft: 4 }}>
-                    — select in submission
-                  </span>
-                )}
-              </span>
-            </label>
-            {assistUseSelection && assistSelection && (
-              <div style={{
-                background: C.inputBg, borderRadius: 4, padding: '4px 8px', fontSize: 11,
-                color: C.textDim, maxHeight: 48, overflowY: 'auto', marginBottom: 8, marginLeft: 22,
-                borderLeft: `2px solid ${C.accent}`,
-              }}>
-                {assistSelection.length > 150 ? assistSelection.slice(0, 150) + '…' : assistSelection}
-              </div>
-            )}
-
-            {/* Checkbox: Reference assignment */}
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: C.textMuted, cursor: 'pointer', marginBottom: 10 }}>
-              <input
-                type="checkbox"
-                checked={assistUseAssignment}
-                onChange={e => setAssistUseAssignment(e.target.checked)}
-                style={{ accentColor: C.accent }}
-              />
-              <span>Reference assignment instructions</span>
-            </label>
-
-            {/* Prompt input — grows to fill */}
-            <textarea
-              value={assistPrompt}
-              onChange={(e) => setAssistPrompt(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !assistLoading) { e.preventDefault(); handleAssistSubmit() } }}
-              placeholder="Guide MIV: e.g. give feedback on argument structure, suggest how to strengthen the thesis…"
-              style={{
-                flex: 1, minHeight: 40, width: '100%', background: C.inputBg, border: `1px solid ${C.borderHover}`,
-                borderRadius: 6, padding: '8px 10px', color: C.text, fontSize: 12, lineHeight: 1.4,
-                resize: 'none', fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box',
-              }}
-              onFocus={e => e.target.style.borderColor = C.accent}
-              onBlur={e => e.target.style.borderColor = C.borderHover}
-            />
-
-            {/* Generate button */}
-            <button
-              onClick={handleAssistSubmit}
-              disabled={assistLoading || !assistPrompt.trim()}
-              style={{
-                width: '100%', marginTop: 8, background: C.accent, color: 'white', border: 'none',
-                borderRadius: 6, padding: '8px 12px', fontSize: 12, fontWeight: 500, cursor: 'pointer',
-                opacity: (assistLoading || !assistPrompt.trim()) ? 0.5 : 1, flexShrink: 0,
-              }}
-            >
-              {assistLoading ? 'MIV is drafting…' : 'Generate Comment →'}
-            </button>
           </div>
 
           {/* Action buttons + progress — pinned to bottom */}

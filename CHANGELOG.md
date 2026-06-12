@@ -10,7 +10,6 @@ Initial public release.
 - Dashboard with at-a-glance progress across all courses and students
 - Roster view with per-student completion status and pace indicators
 - SpeedGrader with assignment-by-assignment grading and Canvas sync
-- AI Review — anonymized student submissions sent to OpenAI-compatible API for feedback drafts
 - Messaging — templated Canvas conversations with personalized merge fields
 - Analytics — completion heatmaps, word trees, grade distribution matrix
 - Reporting — grade export aligned with Canvas bulk upload format
